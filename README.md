@@ -4,17 +4,28 @@ Everything is defined with [`@mcpexpress/core`](https://www.npmjs.com/package/@m
 MCP Express installs your dependencies, bundles `src/mcp.ts` and serves every tool, prompt and
 skill it exports:
 
-- **Tools** (`defineTool`, `src/tools/`): the model calls them. Example: `say_hello`.
-- **Prompts** (`definePrompt`, `src/prompts/`): the user picks them in the client, often as a
-  slash command. Example: `greet`.
-- **Skills** (`defineSkill`, `src/skills/`): the agent loads them to follow a multi-step
-  workflow. Example: `welcome-guests`.
+- **Tools** (`defineTool`, `src/tools/`): `list_templates` lists the image templates and their
+  input boxes; `create_image` renders one as PNG or SVG.
+- **Skills** (`defineSkill`, `src/skills/`): `create-template-image` teaches the agent how to
+  create the images.
 
 ```bash
-npm run call -- say_hello '{"name":"Ada"}'   # run a tool locally
+npm run call -- list_templates
+npm run call -- create_image '{"template":"headline-highlight","values":{"title":"Ship production-ready MCP servers.","highlight":"production-ready"}}'
 npm run typecheck
-npm run package                              # build the zip to upload
+npm run package        # build the zip to upload
 ```
+
+## Add a template
+
+1. Create `src/templates/<name>.ts` exporting a `Template` (see `headline-highlight.ts`). Its
+   `render` returns HTML with inline CSS. It is drawn by [Satori](https://github.com/vercel/satori),
+   not a browser: use flexbox (no grid, floats or scripts), give every element with several
+   children `display: flex`, and pass user text through `texts` / `{{0}}` slots.
+2. Add it to the list in `src/templates/index.ts`.
+
+The font and the PNG renderer are embedded in `src/assets/`; rebuild them with
+`npm run build:assets` after upgrading those packages.
 
 ## Add a tool
 
