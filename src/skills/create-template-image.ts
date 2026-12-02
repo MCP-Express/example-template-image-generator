@@ -11,7 +11,14 @@ export const createTemplateImage = defineSkill({
 ## Steps
 
 1. Call \`list_templates\`. Use only the templates and input keys it returns.
-2. Pick the template that suits the request. If several do, ask the user which.
+2. Pick the template that suits the request. For "A vs. B" topics use \`comparison\`: \`first\` and
+   \`second\` are short names (don't add "vs."), \`subheading\` is a few words giving the angle. Its
+   text isn't uppercased, so capitalise it as it should appear (e.g. "REST API", "Honest Take").
+   Otherwise use a headline card. The two take the same inputs:
+   - \`headline-highlight\` (default): the headline leads, with a small logo bottom right. Use for
+     articles, features and updates.
+   - \`headline-highlight-logo\`: a large logo above the headline. Use when the brand should lead,
+     e.g. announcements, the homepage share card, or when the user asks for the centred logo.
 3. Fill the input boxes:
    - Use the user's wording when they give it. If they only give a topic, write the text yourself
      and say what you wrote.
@@ -22,7 +29,7 @@ export const createTemplateImage = defineSkill({
 5. Show the image and state the values used. Apply requested changes by calling \`create_image\`
    again with all values.
 
-## Writing a good headline
+## Writing a good headline (headline cards)
 
 - Short and concrete: 4 to 9 words reads best. It is shown in uppercase.
 - Highlight one idea, 1 to 3 words, usually the benefit or what is new

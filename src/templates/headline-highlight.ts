@@ -1,17 +1,21 @@
-import { LOGO_DATA_URI } from "../assets/logo.js";
-import { FONT_FAMILY, textWidth } from "../render/fonts.js";
+import { LOGO_MARK_DATA_URI } from "../assets/logo.js";
+import { textWidth } from "../render/fonts.js";
 import type { Markup } from "../render/html.js";
+import { canvas, HEIGHT, image, type Logo, normalizeSpaces, textSlots, WIDTH, WORDMARK } from "./shared.js";
 import type { Template } from "./types.js";
 
-const WIDTH = 1200;
-const HEIGHT = 630;
 const MAX_LINE_WIDTH = 940;
 const MAX_LINES = 3;
-/** The title block grows evenly around this height. */
-const BLOCK_CENTER = 276;
 const FONT_SIZES = [64, 60, 56, 52, 48];
 /** Space between the highlight box edge and its text, at 64px. */
 const BOX_PADDING = 9;
+
+/** What differs between the variants of this design. */
+interface Variant {
+  /** The title block grows evenly around this height. */
+  blockCenter: number;
+  logo: Logo;
+}
 
 interface Word {
   text: string;
@@ -81,8 +85,8 @@ function layout(words: Word[]) {
   );
 }
 
-function render({ title = "", highlight = "" }: Record<string, string>): Markup {
-  const normalize = (text: string) => text.trim().replace(/\s+/g, " ").toUpperCase();
+function render({ blockCenter, logo }: Variant, { title = "", highlight = "" }: Record<string, string>): Markup {
+  const normalize = (text: string) => normalizeSpaces(text).toUpperCase();
   const fullTitle = normalize(title);
   const marked = normalize(highlight);
   if (marked && !fullTitle.includes(marked)) {
@@ -92,9 +96,8 @@ function render({ title = "", highlight = "" }: Record<string, string>): Markup 
   const { size, lines } = layout(toWords(fullTitle, marked));
   const scale = size / 64;
   const lineHeight = Math.round(77 * scale);
-  const top = Math.round(BLOCK_CENTER - (lines.length * lineHeight) / 2);
-  const texts: string[] = [];
-  const slot = (text: string) => `{{${texts.push(text) - 1}}}`;
+  const top = Math.round(blockCenter - (lines.length * lineHeight) / 2);
+  const { texts, slot } = textSlots();
 
   // Plain and highlighted text share one box model, so their baselines line up.
   const segment = ({ text, highlighted }: Segment) => {
@@ -115,47 +118,63 @@ function render({ title = "", highlight = "" }: Record<string, string>): Markup 
       `${toSegments(line).map(segment).join("")}</div>`,
   );
 
-  const html =
-    `<div style="display: flex; position: relative; width: ${WIDTH}px; height: ${HEIGHT}px; ` +
-    `background-color: #151513; color: #F6F5F0; font-family: ${FONT_FAMILY}; font-weight: 600; ` +
-    `font-size: ${size}px; line-height: 1.2">` +
-    `<div style="display: flex; flex-direction: column; position: absolute; left: 0; top: ${top}px; width: ${WIDTH}px">` +
-    `${rows.join("")}</div>` +
-    `<img src="${LOGO_DATA_URI}" width="220" height="40" style="position: absolute; left: 919px; top: 574px" />` +
-    `</div>`;
+  const html = canvas(
+    `<div style="display: flex; flex-direction: column; position: absolute; left: 0; top: ${top}px; ` +
+      `width: ${WIDTH}px; font-size: ${size}px">${rows.join("")}</div>` +
+      image(logo),
+  );
 
   return { html, texts };
 }
 
-export const headlineHighlight: Template = {
-  id: "headline-highlight",
-  name: "Headline with highlight",
-  description:
-    "Dark 1200×630 social / Open Graph card: a centred uppercase headline, one phrase of it " +
-    "highlighted in an orange box, and the MCP Express logo bottom right.",
-  width: WIDTH,
-  height: HEIGHT,
-  inputs: [
-    {
-      type: "text",
-      key: "title",
-      label: "Title",
-      description: "The headline. Shown in uppercase on up to 3 lines; about 70 characters at most.",
-      required: true,
-      maxLength: 90,
-      example: "MCP Express | Ship production-ready MCP servers.",
-    },
-    {
-      type: "text",
-      key: "highlight",
-      label: "Highlight text",
-      description:
-        "A word or short phrase copied from the title (case doesn't matter). Whole words are " +
-        "highlighted; the first occurrence wins.",
-      required: false,
-      maxLength: 40,
-      example: "production-ready",
-    },
-  ],
-  render,
-};
+const INPUTS: Template["inputs"] = [
+  {
+    type: "text",
+    key: "title",
+    label: "Title",
+    description: "The headline. Shown in uppercase on up to 3 lines; about 70 characters at most.",
+    required: true,
+    maxLength: 90,
+    example: "MCP Express | Ship production-ready MCP servers.",
+  },
+  {
+    type: "text",
+    key: "highlight",
+    label: "Highlight text",
+    description:
+      "A word or short phrase copied from the title (case doesn't matter). Whole words are " +
+      "highlighted; the first occurrence wins.",
+    required: false,
+    maxLength: 40,
+    example: "production-ready",
+  },
+];
+
+function headlineTemplate(
+  info: Pick<Template, "id" | "name" | "description">,
+  variant: Variant,
+): Template {
+  return { ...info, width: WIDTH, height: HEIGHT, inputs: INPUTS, render: (values) => render(variant, values) };
+}
+
+export const headlineHighlight = headlineTemplate(
+  {
+    id: "headline-highlight",
+    name: "Headline with highlight",
+    description:
+      "Dark 1200×630 social / Open Graph card: a centred uppercase headline, one phrase of it " +
+      "highlighted in an orange box, and a small MCP Express logo with wordmark bottom right.",
+  },
+  { blockCenter: 276, logo: WORDMARK },
+);
+
+export const headlineHighlightLogo = headlineTemplate(
+  {
+    id: "headline-highlight-logo",
+    name: "Logo above headline with highlight",
+    description:
+      "Variant of headline-highlight for brand-led cards: a large MCP Express logo mark centred " +
+      "above the headline, and no wordmark.",
+  },
+  { blockCenter: 464, logo: { src: LOGO_MARK_DATA_URI, left: 522, top: 146, width: 156, height: 168 } },
+);

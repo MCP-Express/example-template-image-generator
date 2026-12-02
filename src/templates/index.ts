@@ -1,10 +1,11 @@
 import { unsupportedChars } from "../render/fonts.js";
 import { htmlToSvg } from "../render/html.js";
-import { headlineHighlight } from "./headline-highlight.js";
+import { comparison } from "./comparison.js";
+import { headlineHighlight, headlineHighlightLogo } from "./headline-highlight.js";
 import type { Template } from "./types.js";
 
 /** Every available template. Add new ones here. */
-export const templates: readonly Template[] = [headlineHighlight];
+export const templates: readonly Template[] = [headlineHighlight, headlineHighlightLogo, comparison];
 
 /** Checks the values against the template's inputs, then renders the SVG. */
 export async function renderTemplate(id: string, values: Record<string, string>): Promise<string> {
@@ -34,7 +35,9 @@ export async function renderTemplate(id: string, values: Record<string, string>)
     if (value.length > input.maxLength) {
       throw new Error(`"${input.key}" is ${value.length} characters; the limit is ${input.maxLength}.`);
     }
-    const missing = unsupportedChars(value.replace(/\s+/g, " ").toUpperCase());
+    // Templates may show the text as typed or in uppercase.
+    const text = value.replace(/\s+/g, " ");
+    const missing = unsupportedChars(text + text.toUpperCase());
     if (missing.length > 0) {
       throw new Error(`"${input.key}" has characters the font can't draw: ${missing.join(" ")}. Remove them.`);
     }
